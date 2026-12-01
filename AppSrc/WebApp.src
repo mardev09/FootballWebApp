@@ -190,6 +190,7 @@ Object oWebApp is a cWebApp
     Use SelectEntrenador.wo
     Use SelectPosicion.wo
     Use SelectJugador.wo
+    Use SelectJugadorPosicion.wo
     Set phoDefaultView to oDashboard
     
     // Hide the header panel for users that are not logged in.

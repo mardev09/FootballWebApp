@@ -33,4 +33,29 @@ Class cjugadorposicionDataDictionary is a DataDictionary
 
     End_Procedure
 
+    // A jugador cannot have the same posicion twice (unique index uqJugadorPosicion, index 2).
+    // The view asks this before saving a new assignment, to give a clear message instead of the
+    // MariaDB duplicate-key error. It is not done in Validate_Save, because that one must not find
+    // or clear any table buffer. The search uses the global jugadorposicion buffer, which is
+    // synchronized with this DDO again before returning.
+    Function ExisteAsignacion Integer iJugadorID Integer iPosicionID Returns Boolean
+        Boolean bHasRecord bExiste
+
+        Clear jugadorposicion
+        Move iJugadorID to jugadorposicion.JugadorID
+        Move iPosicionID to jugadorposicion.PosicionID
+        Find EQ jugadorposicion by Index.2
+        Move (Found) to bExiste
+
+        Get HasRecord to bHasRecord
+        If bHasRecord Begin
+            Send Refind_Records
+        End
+        Else Begin
+            Clear jugadorposicion
+        End
+
+        Function_Return bExiste
+    End_Function
+
 End_Class

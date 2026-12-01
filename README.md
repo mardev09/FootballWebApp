@@ -165,6 +165,40 @@ El detalle de cada regla y su motivo, tabla por tabla, está en
 - En el DD, cada campo `Nacionalidad` tiene un `CodeValidationTable` (`Field_Value_Table`), y el
   combo se rellena solo a partir de él. El DD también rechaza un valor que no esté en la lista.
 
+## Sprint 5: posiciones del jugador
+
+Un jugador puede tener varias posiciones y una posición varios jugadores (tabla puente
+`jugadorposicion`). En este sprint se gestionan desde la ficha del jugador:
+
+- **Ficha de jugador** (`ZoomJugador`):
+  - Botón **Editar posiciones**, que abre `SelectJugadorPosicion`. Si el jugador aún no está
+    guardado, avisa en lugar de navegar.
+  - Debajo, una lista de solo lectura con las posiciones del jugador. Usa un DDO de
+    `jugadorposicion` constreñido al jugador, como la lista de equipos de la ficha de liga, y se
+    refresca sola al volver de `SelectJugadorPosicion`.
+- **Posiciones del jugador** (`SelectJugadorPosicion`):
+  - Se llega con navegación `nfFromParent`. El `Main_DD` de la vista es `jugadorposicion` y
+    `jugador` es su padre, así que el framework la constriñe al jugador de la ficha.
+  - A la izquierda, una lista con **todas las posiciones** y el botón **Añadir posición**, que
+    asigna al jugador la posición seleccionada. Si ya la tiene, avisa "El jugador ya tiene la
+    posición X." en lugar del error de clave duplicada de MariaDB (función `ExisteAsignacion`
+    del DD de `jugadorposicion`).
+  - A la derecha, una lista con **solo las posiciones del jugador** y el botón **Borrar
+    posición**, que quita la seleccionada después de pedir confirmación.
+
+Notas de implementación:
+
+- La lista de todas las posiciones usa su propio DDO de `posicion` (`oTodasPosiciones_DD`). Si
+  compartiera el DDO padre de `jugadorposicion`, al recorrer la lista del jugador se movería la
+  fila seleccionada en la otra lista.
+- Como ese DDO no pertenece a la estructura del `Main_DD`, hay que tratarlo aparte:
+  - Se registra con `AddDDOStructure` para que el framework lo sincronice entre peticiones. Si
+    no, se pierde la posición seleccionada.
+  - Se carga con `FindFromTop` en `OnNavigateForward`, porque el framework solo rellena
+    automáticamente la lista cuyo `Server` es el `Main_DD`.
+- `cWebList` trae `pbAllowDeleteRow` a `False`, y con eso `Request_Delete` no borra nada ni
+  muestra ningún aviso. La lista de posiciones del jugador lo pone a `True`.
+
 ## Git
 
 Flujo **gitflow**: `main` estable y etiquetada, `develop` de integración y una rama
@@ -173,8 +207,8 @@ Flujo **gitflow**: `main` estable y etiquetada, `develop` de integración y una 
 Las fusiones se hacen con `--no-ff` para conservar la traza de cada rama en el historial.
 
 Cada sprint se etiqueta en `main`: `v1.0` (Sprint 1), `v2.0` (Sprint 2: navegación), `v3.0`
-(Sprint 3: Data Dictionaries y mejoras visuales) y `v4.0` (Sprint 4: construcción de la clase y
-validación).
+(Sprint 3: Data Dictionaries y mejoras visuales), `v4.0` (Sprint 4: construcción de la clase y
+validación) y `v5.0` (Sprint 5: posiciones del jugador).
 
 La salida del compilador (`*.exe`, `*.dbg`, `*.prn`, `*.dep`), las cachés, los ficheros
 locales del Studio y los logs no se versionan (ver `.gitignore`).
@@ -186,7 +220,3 @@ tareas del proyecto: consultar la documentación de DataFlex, redactar parte del
 Data Dictionaries, las vistas y el CSS, y preparar la documentación. Todos los cambios se han
 revisado y comprendido, igual que cada proceso del proyecto (reglas de negocio, navegación entre
 vistas, flujo de trabajo con gitflow), y las decisiones finales son del autor.
-
-## Autor
-
-Práctica académica — Omar A.

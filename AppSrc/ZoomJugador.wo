@@ -9,11 +9,15 @@ Use cWebMenuItem.pkg
 Use cWebForm.pkg
 Use cWebCombo.pkg
 Use cWebButton.pkg
+Use cWebList.pkg
+Use cWebColumn.pkg
 Use cNavigateInfoLabel.pkg
 
 Use cligaDataDictionary.dd
 Use cequipoDataDictionary.dd
 Use cjugadorDataDictionary.dd
+Use cposicionDataDictionary.dd
+Use cjugadorposicionDataDictionary.dd
 
 Object oZoomJugador is a cWebView
     Set piColumnCount to 12
@@ -34,6 +38,17 @@ Object oZoomJugador is a cWebView
     Object ojugador_DD is a cjugadorDataDictionary
         Set DDO_Server To oequipo_DD
     End_Object 
+
+    // DDOs solo para la lista de posiciones del jugador: jugadorposicion constreñido al jugador y
+    // posicion como su padre para mostrar el nombre. Main_DD y Server siguen siendo ojugador_DD.
+    Object oposicion_DD is a cposicionDataDictionary
+    End_Object
+
+    Object ojugadorposicion_DD is a cjugadorposicionDataDictionary
+        Set DDO_Server To ojugador_DD
+        Set DDO_Server To oposicion_DD
+        Set Constrain_File To jugador.File_Number
+    End_Object
 
     Set Main_DD To ojugador_DD
     Set Server  To ojugador_DD
@@ -100,6 +115,46 @@ Object oZoomJugador is a cWebView
             Procedure OnClick
                 Send NavigatePath
             End_Procedure
+        End_Object
+
+        // nfFromParent: el boton hereda ojugador_DD (jugador), y jugador es servidor del Main_DD de
+        // oSelectJugadorPosicion (jugadorposicion). El framework constriñe esa vista a este jugador,
+        // donde se le añaden y quitan posiciones.
+        Object oEditarPosicionesBtn is a cWebButton
+            Set psCaption to "Editar posiciones"
+            Set piColumnSpan to 3
+            Set piColumnIndex to 0
+
+            WebRegisterPath ntNavigateForward oSelectJugadorPosicion
+
+            Procedure OnClick
+                Boolean bHasRecord
+
+                // Without a saved jugador there is no parent record to constrain by.
+                Get HasRecord of ojugador_DD to bHasRecord
+                If (bHasRecord) Begin
+                    Send NavigatePath
+                End
+                Else Begin
+                    Send UserError "Guarda el jugador antes de editar sus posiciones." ""
+                End
+            End_Procedure
+        End_Object
+
+        // Lista de solo lectura con las posiciones del jugador (ojugadorposicion_DD). Al volver de
+        // oSelectJugadorPosicion el framework refresca las listas de la vista, asi que recoge los
+        // cambios hechos alli.
+        Object oPosicionesList is a cWebList
+            Set Server to ojugadorposicion_DD
+            Set piColumnSpan to 12
+            Set piColumnIndex to 0
+            Set piHeight to 200
+
+            Object oposicionNombre is a cWebColumn
+                Entry_Item posicion.Nombre
+                Set psCaption to "Posiciones del jugador"
+                Set piWidth to 1000
+            End_Object
         End_Object
 
         // Diagnostico: abriendo esta vista desde oSelectJugador se ve nfFromMain (lista y zoom
