@@ -1,0 +1,221 @@
+﻿// C:\DataFlex Projects\FootballApp\AppSrc\SelectJugadorPosicion.wo
+// Posiciones de un jugador
+//
+// Se abre desde el boton "Editar posiciones" de oZoomJugador. El Main_DD es jugadorposicion y el
+// boton tiene como Server ojugador_DD (jugador), que es padre de jugadorposicion: la navegacion es
+// nfFromParent y el framework fija y busca el jugador en ojugador_DD y constriñe ojugadorposicion_DD
+// a ese jugador.
+//
+// A la izquierda, todas las posiciones (DDO independiente oTodasPosiciones_DD) con el boton
+// "Añadir"; a la derecha, solo las posiciones del jugador (ojugadorposicion_DD) con el boton
+// "Borrar". Son dos DDO de posicion distintos porque al recorrer la lista del jugador
+// ojugadorposicion_DD busca su padre en oposicion_DD, y eso moveria la fila de la otra lista.
+//
+
+Use cWebView.pkg
+Use cWebPanel.pkg
+Use cWebGroup.pkg
+Use cWebForm.pkg
+Use cWebButton.pkg
+Use cWebList.pkg
+Use cWebColumn.pkg
+Use cNavigateInfoLabel.pkg
+
+Use cligaDataDictionary.dd
+Use cequipoDataDictionary.dd
+Use cjugadorDataDictionary.dd
+Use cposicionDataDictionary.dd
+Use cjugadorposicionDataDictionary.dd
+
+Object oSelectJugadorPosicion is a cWebView
+    Set psCaption to "Posiciones del jugador"
+    Set peWebViewStyle to wvsDrilldown
+    Set peViewType to vtSelect
+    Set piColumnCount to 12
+    Set pbShowCaption to False
+    Set piMaxWidth to 1024
+
+    Object oliga_DD is a cligaDataDictionary
+    End_Object
+
+    Object oequipo_DD is a cequipoDataDictionary
+        Set DDO_Server To oliga_DD
+    End_Object
+
+    Object ojugador_DD is a cjugadorDataDictionary
+        Set DDO_Server To oequipo_DD
+    End_Object
+
+    Object oposicion_DD is a cposicionDataDictionary
+    End_Object
+
+    Object ojugadorposicion_DD is a cjugadorposicionDataDictionary
+        Set DDO_Server To ojugador_DD
+        Set DDO_Server To oposicion_DD
+        Set Constrain_File To jugador.File_Number
+    End_Object
+
+    // Solo para la lista de todas las posiciones; no forma parte de la estructura de guardado.
+    Object oTodasPosiciones_DD is a cposicionDataDictionary
+    End_Object
+
+    // Es una estructura de DDO independiente del Main_DD: sin esto el framework no la sincroniza con
+    // el cliente y entre peticiones se pierde la fila seleccionada (Añadir no veria ninguna posicion).
+    Send AddDDOStructure oTodasPosiciones_DD
+
+    Set Main_DD To ojugadorposicion_DD
+    Set Server  To ojugadorposicion_DD
+
+
+    Object oWebMainPanel is a cWebPanel
+        Set piColumnCount to 12
+
+        Object ojugadorNombre is a cWebForm
+            Entry_Item jugador.Nombre
+            Set piColumnSpan to 6
+            Set piColumnIndex to 0
+            Set peLabelPosition to lpTop
+            Set psLabel to "Nombre"
+            Set pbReadOnly to True
+        End_Object
+
+        Object ojugadorApellido is a cWebForm
+            Entry_Item jugador.Apellido
+            Set piColumnSpan to 6
+            Set piColumnIndex to 6
+            Set peLabelPosition to lpTop
+            Set psLabel to "Apellido"
+            Set pbReadOnly to True
+        End_Object
+
+        Object oTodasGroup is a cWebGroup
+            Set psCaption to "Todas las posiciones"
+            Set piColumnCount to 12
+            Set piColumnSpan to 6
+            Set piColumnIndex to 0
+
+            Object oTodasList is a cWebList
+                Set Server to oTodasPosiciones_DD
+                Set piColumnSpan to 0
+                Set piHeight to 300
+                Set pbShowHeader to False
+                Set piSortColumn to 0
+
+                Object oTodasPosicionNombre is a cWebColumn
+                    Entry_Item posicion.Nombre
+                    Set psCaption to "Posición"
+                    Set piWidth to 500
+                End_Object
+            End_Object
+
+            Object oAddBtn is a cWebButton
+                Set psCaption to "Añadir posición"
+                Set piColumnSpan to 6
+                Set piColumnIndex to 0
+
+                Procedure OnClick
+                    Send AddPosicion
+                End_Procedure
+            End_Object
+        End_Object
+
+        Object oJugadorGroup is a cWebGroup
+            Set psCaption to "Posiciones del jugador"
+            Set piColumnCount to 12
+            Set piColumnSpan to 6
+            Set piColumnIndex to 6
+
+            Object oJugadorList is a cWebList
+                Set Server to ojugadorposicion_DD
+                Set piColumnSpan to 0
+                Set piHeight to 300
+                Set pbShowHeader to False
+                // cWebList lo trae a False y entonces Request_Delete no hace nada (DeleteSelectedRow
+                // devuelve sroFail sin mensaje).
+                Set pbAllowDeleteRow to True
+
+                Object oJugadorPosicionNombre is a cWebColumn
+                    Entry_Item posicion.Nombre
+                    Set psCaption to "Posición"
+                    Set piWidth to 500
+                End_Object
+            End_Object
+
+            Object oDeleteBtn is a cWebButton
+                Set psCaption to "Borrar posición"
+                Set piColumnSpan to 6
+                Set piColumnIndex to 0
+
+                Procedure OnClick
+                    Send DeletePosicion
+                End_Procedure
+            End_Object
+        End_Object
+
+        // Diagnostico: desde "Editar posiciones" de oZoomJugador sale nfFromParent.
+        Object oNavigateInfo is a cNavigateInfoLabel
+        End_Object
+    End_Object
+
+    // Asigna al jugador la posicion seleccionada en la lista de la izquierda.
+    Procedure AddPosicion
+        Boolean bHasJugador bHasPosicion bExiste
+        Integer iJugadorID iPosicionID
+        String sPosicion
+
+        Get HasRecord of ojugador_DD to bHasJugador
+        If (not(bHasJugador)) Begin
+            Send UserError "No hay ningún jugador seleccionado." ""
+            Procedure_Return
+        End
+
+        Get HasRecord of oTodasPosiciones_DD to bHasPosicion
+        If (not(bHasPosicion)) Begin
+            Send UserError "Selecciona una posición en la lista de todas las posiciones." ""
+            Procedure_Return
+        End
+
+        Get Field_Current_Value of ojugador_DD Field jugador.ID to iJugadorID
+        Get Field_Current_Value of oTodasPosiciones_DD Field posicion.ID to iPosicionID
+        Get Field_Current_Value of oTodasPosiciones_DD Field posicion.Nombre to sPosicion
+
+        Get ExisteAsignacion of ojugadorposicion_DD iJugadorID iPosicionID to bExiste
+        If bExiste Begin
+            Send UserError ("El jugador ya tiene la posición " + Trim(sPosicion) + ".") ""
+            Procedure_Return
+        End
+
+        // Nuevo registro de jugadorposicion: Clear no limpia ojugador_DD porque es el padre que
+        // constriñe; despues se busca la posicion en el DDO padre y el save la enlaza (attach).
+        Send Clear of ojugadorposicion_DD
+        Move iPosicionID to posicion.ID
+        Send Find of oposicion_DD EQ 1
+        Send Request_Save of ojugadorposicion_DD
+
+        // La lista se recoloca sobre el registro grabado (o sobre el primero si el save fallo).
+        Send RefreshListFromDD of oJugadorList
+    End_Procedure
+
+    // Quita al jugador la posicion seleccionada en la lista de la derecha. El Request_Delete de la
+    // lista pide confirmacion, borra el registro de jugadorposicion y quita la fila.
+    Procedure DeletePosicion
+        Boolean bHasRecord
+
+        Get HasRecord of ojugadorposicion_DD to bHasRecord
+        If (not(bHasRecord)) Begin
+            Send UserError "Selecciona una posición en la lista de posiciones del jugador." ""
+            Procedure_Return
+        End
+
+        Send Request_Delete of oJugadorList
+    End_Procedure
+
+    Procedure OnNavigateForward tWebNavigateData NavigateData Integer hoInvokingView Integer hoInvokingObject
+        // El framework (InitGrid) solo carga la lista cuyo Server es el Main_DD; la de todas las
+        // posiciones hay que cargarla a mano.
+        Send FindFromTop of oTodasList
+
+        Send ShowNavigateInfo of oNavigateInfo NavigateData hoInvokingView hoInvokingObject
+    End_Procedure
+
+End_Object
