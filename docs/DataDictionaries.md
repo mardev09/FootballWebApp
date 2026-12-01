@@ -209,6 +209,12 @@ Tabla puente N:M entre jugador y posición. Solo se añaden etiquetas y ayudas (
 asignación, Jugador, Posición); sus reglas no cambian.
 En el Sprint 4 su `ID` también lleva `Key_Field_State`.
 
+- **Asignación sin duplicados**: la función `ExisteAsignacion` busca por el índice 2
+  (`uqJugadorPosicion`) si el jugador ya tiene esa posición. La usa la vista
+  `SelectJugadorPosicion` antes de grabar y avisa "El jugador ya tiene la posición X." en lugar
+  del error de clave duplicada de MariaDB. Igual que en `posicion`, no va en `Validate_Save`
+  porque hace un `Find`; al terminar resincroniza el buffer con `Refind_Records` (o lo limpia).
+
 ## Cambios visuales
 
 - **Rótulos**: se quitan los rótulos técnicos (`posicion.Nombre`, `liga.Pais`, `btn`...) de las
